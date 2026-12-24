@@ -1,0 +1,40 @@
+
+name: DUO WORLD Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p project
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP" ]; then
+            unzip -o "$ZIP" -d project
+          else
+            cp -r . project/source
+          fi
+
+      - name: Find Godot project
+        run: |
+          PROJECT=$(find project -name project.godot -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: project.godot not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
+
+      - name: Build Android APK
+        uses: barichello/godot-ci@v4.4.1
+        with:
+          godot-version: 4.4.1
+          export-android: true
